@@ -23,7 +23,8 @@ module.exports = async (req, res) => {
     const t = sign({ iss: LIVEKIT_API_KEY, sub: 'check', nbf: now - 10, exp: now + 60, video: { roomList: true } });
     try {
       const r = await fetch(LIVEKIT_URL.replace(/^wss:/, 'https:') + '/twirp/livekit.RoomService/ListRooms', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: '{}' });
-      return res.status(200).json({ livekit: r.status, ok: r.ok, key: LIVEKIT_API_KEY, secretLength: LIVEKIT_API_SECRET.length });
+      const msg = (await r.text()).slice(0, 160);
+      return res.status(200).json({ livekit: r.status, ok: r.ok, msg, key: LIVEKIT_API_KEY, secretLength: LIVEKIT_API_SECRET.length, secretPlain: /^[A-Za-z0-9]+$/.test(LIVEKIT_API_SECRET), secretHasQuotesOrSpaces: /["'\s=]/.test(LIVEKIT_API_SECRET) });
     } catch (e) { return res.status(200).json({ ok: false, error: String(e.message || e) }); }
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });

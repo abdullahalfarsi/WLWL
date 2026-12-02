@@ -18,6 +18,7 @@ create table if not exists public.profiles (
   followers   int    not null default 0,
   following   int    not null default 0,
   verified    boolean not null default false,
+  is_admin    boolean not null default false,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
@@ -38,9 +39,9 @@ begin
   -- المستخدم العادي (مو دوال السيرفر) ما يقدر يغير هالحقول
   if current_user in ('authenticated','anon') then
     if tg_op = 'INSERT' then
-      new.verified := false; new.followers := 0; new.following := 0;
+      new.verified := false; new.is_admin := false; new.followers := 0; new.following := 0;
     else
-      new.verified := old.verified; new.followers := old.followers; new.following := old.following;
+      new.verified := old.verified; new.is_admin := old.is_admin; new.followers := old.followers; new.following := old.following;
     end if;
   end if;
   return new;
@@ -48,6 +49,9 @@ end $$;
 drop trigger if exists protect_profile on public.profiles;
 create trigger protect_profile before insert or update on public.profiles
   for each row execute function public.protect_profile();
+
+-- للتحديث من نسخة قديمة
+alter table public.profiles add column if not exists is_admin boolean not null default false;
 
 -- 2) المتابعة
 create table if not exists public.follows (

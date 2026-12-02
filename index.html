@@ -844,6 +844,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 .sbauth input{background:#16161c;border:1px solid #2c2c36;color:#fff;border-radius:12px;padding:14px;font-size:16px;width:100%;box-sizing:border-box}.sbauth input:focus{outline:2px solid #fe2c55;border-color:transparent}
 .sba-err{min-height:20px;color:#ff6b81;font-size:13px;margin:10px 2px}
 .sba-btn{background:#fe2c55;color:#fff;border:0;border-radius:12px;padding:15px;font:800 16px Cairo;cursor:pointer}.sba-btn:disabled{opacity:.6}
+.sba-spin{width:34px;height:34px;border:3px solid #333;border-top-color:#fe2c55;border-radius:50%;animation:sbsp 1s linear infinite;margin-top:6px}@keyframes sbsp{to{transform:rotate(360deg)}}
 .sba-sw{text-align:center;color:#9a9aa5;font-size:14px;margin-top:16px}.sba-sw button{background:none;border:0;color:#25f4ee;font:700 14px Cairo;cursor:pointer;padding:4px}
 </style>
 <link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WLWL"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head>
@@ -958,7 +959,8 @@ async function deleteAccount(){const u=S.me.user,b=$('#delb');b.disabled=true;b.
  const id=curAcctId();try{localStorage.removeItem(KEY)}catch(e){}const A=accts();A.list=A.list.filter(x=>x.id!==id);A.cur=null;saveAccts(A);S.me.user='';reinit();toast('تم حذف الحساب نهائياً')}
 function save(){if(!S||!S.me)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.__sbon&&SBU)sbPush()}
 const BOTS=()=>S.users.filter(u=>!u.remote);
-const U=id=>id==='me'?{...S.me,lvl:lvlOf(S.me.xp),h:275,online:!S.me.hideOnline,verified:false}:S.users.find(u=>u.id===id);
+const isAdm=()=>!window.__sbon||!!S.me.isAdmin;
+const U=id=>id==='me'?{...S.me,lvl:lvlOf(S.me.xp),h:275,online:!S.me.hideOnline,verified:!!(window.__sbon&&S.me.verified)}:S.users.find(u=>u.id===id);
 const meLvl=()=>lvlOf(S.me.xp);
 const showLvl=()=>S.me.badgeSel&&S.me.badgeSel<=meLvl()?S.me.badgeSel:meLvl();
 
@@ -1078,7 +1080,7 @@ function doReport(kind,id,why,note,by){const snap=reportSnap(kind,id);S.reports.
 
 /* تعليقات */
 const BAD=['غبي','حقير','تافه','كلب'];
-const RESERVED=['admin','wlwl','support','official','root','system','moderator','help','null','undefined','me'];
+const RESERVED=['admin','support','official','root','system','moderator','help','null','undefined','me'];
 function unameErr(n){if(!n)return 'اكتب اسم مستخدم';if(!/^[a-z0-9._-]+$/.test(n))return 'أحرف إنجليزية وأرقام و . _ - فقط (بدون مسافات)';if(n.length>20)return '20 خانة كحد أقصى';if(n==='.'||n==='..')return 'هذا الاسم غير مسموح';if(RESERVED.includes(n))return 'هذا الاسم محجوز';return ''}
 const localTaken=n=>S.users.some(u=>u.user.toLowerCase()===n)||REAL.some(p=>p.user===n&&p.id!==MYID);
 let DB=null,MYID=null,REAL=[];
@@ -1819,7 +1821,7 @@ function profileBody(u,mine){const reels=S.reels.filter(r=>r.uid===u.id&&(mine||
  ${mine?`<div class="lvcard">${badge(l,62)}<div style="flex:1"><div class="row"><b style="flex:1">المستوى ${l}</b><span class="sm mut">${l<50?fmt(S.me.xp-xpTotal(l))+' / '+fmt(xpReq(l))+' XP':'القمة'}</span></div><div class="xpbar" style="margin:7px 0"><i style="width:${l<50?prog:100}%"></i></div><div class="sm mut">🎁 يرتفع مستواك فقط بالهدايا التي ترسلها في اللايف${l<50?' · التالي: '+tier(l+1).n:''}</div></div></div>
  <button class="btn gold" style="width:100%;margin-top:8px" onclick="go('explore')">${ic('gift',18)} ادعم بثاً وارفع مستواك</button>
  <div class="menu"><button onclick="openWallet()">${ic('wallet',22)}المحفظة</button><button onclick="openAch()">${ic('trophy',22)}الإنجازات</button><button onclick="openBadges()">${ic('badge',22)}الشارات</button><button onclick="openLeader()">${ic('chart',22)}المتصدرون</button></div>
- <div class="row"><button class="btn gh" style="flex:1" onclick="editProfile()">${ic('edit',18)} تعديل الملف</button><button class="btn gh" onclick="openSettings()" aria-label="الإعدادات">${ic('gear',20)}</button><button class="btn gh" onclick="openAdmin()" aria-label="الإدارة">${ic('shield',20)}</button></div>
+ <div class="row"><button class="btn gh" style="flex:1" onclick="editProfile()">${ic('edit',18)} تعديل الملف</button><button class="btn gh" onclick="openSettings()" aria-label="الإعدادات">${ic('gear',20)}</button>${isAdm()?`<button class="btn gh" onclick="openAdmin()" aria-label="الإدارة">${ic('shield',20)}</button>`:''}</div>
  ${S.me.highlights.length?`<div class="h2">القصص المميزة</div><div class="stories" style="padding:0">${S.me.highlights.map((h,i)=>`<button class="st" onclick="viewHighlight(${i})"><div class="ring seen" style="background:${ct.c2}"><span class="av" style="border:3px solid var(--bg);background:linear-gradient(135deg,hsl(${h.h} 70% 45%),hsl(${(h.h+40)%360} 70% 20%));font-size:12px">${esc((h.txt||'📷').slice(0,6))}</span></div>${new Date(h.ts).toLocaleDateString('ar-OM',{day:'numeric',month:'short'})}</button>`).join('')}</div>`:''}`
  :`<div class="row"><button class="btn ${S.me.follows.includes(u.id)?'gh':''}" style="flex:1" onclick="follow('${u.id}')">${S.me.follows.includes(u.id)?'متابَع':'متابعة'}</button><button class="btn gh" style="flex:1" onclick="openChat('${u.id}')">${ic('chat',18)} مراسلة</button><button class="btn gh" onclick="userMenu('${u.id}')" aria-label="المزيد">${ic('more',20)}</button></div>
  <div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center">${badge(l,46)}<div class="sm"><b>${t.n}</b><div class="mut">تأثير الدخول: ${t.fx}</div><div class="mut">🏆 ${u.ach} إنجاز · 🔥 أطول ستريك ${u.streakBest} يوم</div></div></div>`}
@@ -1843,7 +1845,7 @@ function renderMe(){meInit();const m=S.me,u=U('me'),l=meLvl(),t=tier(l);const mi
  return `<div class="pf">
  <div class="pftop"><button onclick="editProfile()" aria-label="تعديل الملف">${ic('edit',26)}</button><span style="flex:1"></span><button onclick="openVisitors()" aria-label="زوار الملف">${ic('foot',26)}${newV?`<i class="dot">${newV}</i>`:''}</button><button onclick="openAddFriends()" aria-label="إضافة أصدقاء">${ic('useradd',26)}</button><button onclick="openMeMenu()" aria-label="القائمة">${ic('menu',26)}</button></div>
  ${suspBanner()}
- <div class="pfhead"><div class="pfinfo"><button class="pfname" onclick="accountSheet()">${m.priv?ic('lock',22,'currentColor'):''}<span class="nmt">${esc(m.name)}</span>${badge(showLvl(),24)}<span class="caret">▼</span></button><span class="pfuser uname">@${esc(m.user)}</span>
+ <div class="pfhead"><div class="pfinfo"><button class="pfname" onclick="accountSheet()">${m.priv?ic('lock',22,'currentColor'):''}<span class="nmt">${esc(m.name)}</span>${U('me').verified?VBADGE:''}${badge(showLvl(),24)}<span class="caret">▼</span></button><span class="pfuser uname">@${esc(m.user)}</span>
  <div class="pfstats"><button onclick="followList('following')"><b>${fmt(m.follows.length)}</b><span>أتابعه</span></button><button onclick="followList('fans')"><b>${fmt(m.fansList.length)}</b><span>متابع</span></button><button onclick="toast('مجموع الإعجابات على مقاطعك: ${fmt(likes)}')"><b>${fmt(likes)}</b><span>تسجيلات الإعجاب</span></button></div></div>
  <div class="pfav"><button class="note ${noteOn?'set':''}" onclick="editNote()">${noteOn?esc(m.note):'كيف الأخبار؟'}</button><i class="notedot"></i><button onclick="${visibleStories().some(x=>x.uid==='me')?"openStories('me')":"openCreate('story')"}" aria-label="صورتي">${avF(u,124)}</button><button class="plusb" onclick="openCreate('story')" aria-label="إضافة قصة">${ic('plus',20)}</button></div></div>
  <p class="pfbio">${m.bio?esc(m.bio):'<span class="mut">لا يوجد وصف بعد..</span>'}</p>${m.link?`<a class="pflink tag sm" href="${esc(/^https?:/.test(m.link)?m.link:'https://'+m.link)}" target="_blank" rel="noopener">🔗 ${esc(m.link)}</a>`:''}
@@ -1869,7 +1871,7 @@ function openMeMenu(){sheet(`<h3>القائمة</h3>
  <button class="srow" onclick="switchSheet()">${ic('users',22)}<span class="t">تبديل الحساب</span><span class="sm mut">${accts().list.length||1}</span></button>
  <button class="srow" onclick="logoutSheet()">${ic('back',22)}<span class="t">تسجيل الخروج</span></button>
  <button class="srow" onclick="deleteSheet()">${ic('x',22)}<span class="t" style="color:#fe2c55">حذف الحساب</span></button>
- <button class="srow" onclick="closeSheet();openAdmin()">${ic('shield',22)}<span class="t">لوحة الإدارة</span></button><button class="srow" onclick="report('user','me')">${ic('flag',22)}<span class="t">إبلاغ عن حسابي</span></button>`)}
+ ${isAdm()?`<button class="srow" onclick="closeSheet();openAdmin()">${ic('shield',22)}<span class="t">لوحة الإدارة</span></button>`:''}<button class="srow" onclick="report('user','me')">${ic('flag',22)}<span class="t">إبلاغ عن حسابي</span></button>`)}
 function accountSheet(){const u=U('me');sheet(`<div style="text-align:center">${avF(u,72)}<h3 style="margin:10px 0 0">${esc(S.me.name)}</h3><div class="mut uname">@${esc(S.me.user)}</div><p class="sm mut">${S.me.priv?'🔒 حساب خاص':'🌐 حساب عام'}</p></div>
  <button class="srow" onclick="copyLink('@${esc(S.me.user)}')">${ic('share',20)}<span class="t">نسخ رابط ملفي</span></button>
  <button class="srow" onclick="S.me.priv=!S.me.priv;save();closeSheet();rerender();toast(S.me.priv?'صار حسابك خاصاً':'صار حسابك عاماً')">${ic('lock',20)}<span class="t">${S.me.priv?'تحويل إلى حساب عام':'تحويل إلى حساب خاص'}</span></button>
@@ -1984,7 +1986,7 @@ function demoJoin(k,l){const u=S.users.find(x=>x.lvl===l)||S.users[0];const o=u.
 
 /* ========== لوحة الإدارة ========== */
 let ADT='over',RPF='new';
-function openAdmin(){pushOv(()=>{const reels=S.reels.length;const sold=S.tx.filter(t=>t.kind==='buy').reduce((a,t)=>a+t.amt,0);
+function openAdmin(){if(!isAdm()){toast('لوحة الإدارة للمشرفين فقط');return}pushOv(()=>{const reels=S.reels.length;const sold=S.tx.filter(t=>t.kind==='buy').reduce((a,t)=>a+t.amt,0);
  const tabs=[['over','نظرة عامة'],['users','المستخدمون'],['reports','البلاغات'+(S.reports.filter(r=>r.status==='جديد').length?' ('+S.reports.filter(r=>r.status==='جديد').length+')':'')],['gifts','الهدايا'],['levels','المستويات'],['wd','السحب'],['push','إشعار عام'],['audit','سجل التدقيق']];
  let b='';
  if(ADT==='over')b=`<div class="stat4"><div><span class="sm mut">المستخدمون</span><b>${S.users.length+1}</b></div><div><span class="sm mut">متصلون الآن</span><b>${S.users.filter(u=>u.online).length+1}</b></div><div><span class="sm mut">الريلز</span><b>${reels}</b></div><div><span class="sm mut">بثوث نشطة</span><b>${S.lives.length}</b></div><div><span class="sm mut">عملات مباعة</span><b>${fmt(sold)}</b></div><div><span class="sm mut">بلاغات جديدة</span><b>${S.reports.filter(r=>r.status==='جديد').length}</b></div></div>
@@ -2071,7 +2073,9 @@ function adm(a,id){if(a==='endlive'){const l=S.lives.find(x=>x.id===id);S.lives=
 const SBC=window.WLWL_SUPABASE||{};
 let SB=null,SBU=null,SBON=false,SBST=0,SBPT=null,SBGATE_SKIP=0;
 const sbCfg=()=>!!(SBC.url&&SBC.anonKey&&!/YOUR|xxxx/i.test(SBC.url));
-function sbLoadLib(){return new Promise((res,rej)=>{if(window.supabase&&window.supabase.createClient)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('lib'));document.head.appendChild(s)})}
+function sbLoadOne(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;const t=setTimeout(()=>{s.remove();rej(new Error('timeout'))},9000);s.onload=()=>{clearTimeout(t);window.supabase&&window.supabase.createClient?res():rej(new Error('lib'))};s.onerror=()=>{clearTimeout(t);s.remove();rej(new Error('lib'))};document.head.appendChild(s)})}
+async function sbLoadLib(){if(window.supabase&&window.supabase.createClient)return;const L=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js','https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js'];let e;for(const u of L){try{await sbLoadOne(u);return}catch(x){e=x}}throw e}
+function sbWait(msg,retry){$('#onb')?.remove();let d=$('#sbauth');if(!d){d=document.createElement('div');d.id='sbauth';d.className='sbauth';$('#app').appendChild(d)}d.innerHTML=`<div class="sba-in" style="align-items:center;text-align:center"><img class="sba-logo" src="${SPLASH_IMG}" alt="WLWL">${retry?'':'<div class="sba-spin" aria-hidden="true"></div>'}<p style="color:#b5b5c0;margin:14px 0">${msg}</p>${retry?'<button class="sba-btn" style="width:100%" onclick="location.reload()">إعادة المحاولة</button>':''}</div>`}
 async function sbInit(){if(!sbCfg())return false;try{await sbLoadLib();SB=window.supabase.createClient(SBC.url,SBC.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});SBON=true;window.__sbon=true;const {data}=await SB.auth.getSession();SBU=data&&data.session?data.session.user:null;SB.auth.onAuthStateChange((ev,ses)=>{SBU=ses?ses.user:null});return true}catch(e){SB=null;SBON=false;return false}}
 const sbMe=()=>({name:String(S.me.name||'').slice(0,40),username:S.me.user,lvl:meLvl()});
 function hueOf(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h%360}
@@ -2101,10 +2105,11 @@ async function sbAuthGo(mode){const e=$('#sbe').value.trim().toLowerCase(),p=$('
   SBU=r.data.session.user;$('#sbauth')?.remove();sbGate()}catch(x){er.textContent=sbErr(x);b.disabled=false;b.textContent=lb}}
 
 /* --- بعد الدخول: ربط الحساب المحلي بالحساب الأونلاين --- */
-async function sbGate(){if(!SBON)return;if(!SBU){sbAuthScreen('login');return}
+async function sbGate(){if(!SBON)return;if(!SBU){sbAuthScreen('login');return}$('#sbauth')?.remove();
  const acct='s_'+SBU.id;if(curAcctId()!==acct){const A=accts();if(!S.me.user){try{localStorage.removeItem(KEY)}catch(e){}A.list=A.list.filter(x=>x.id!==curAcctId())}A.cur=acct;saveAccts(A);SBGATE_SKIP=1;try{reinit()}finally{SBGATE_SKIP=0}}
  S.me.sbid=SBU.id;S.lives=S.lives.filter(v=>!v.real);
  let p=null;try{const r=await SB.from('profiles').select('*').eq('id',SBU.id).maybeSingle();p=r.data}catch(e){}
+ if(p){S.me.isAdmin=!!p.is_admin;S.me.verified=!!p.verified;save()}
  if(p&&!S.me.user){S.me.name=p.name||S.me.name;S.me.user=p.username;S.me.bio=p.bio||'';if(p.photo)S.me.photo=p.photo;if(p.coins!=null)S.me.coins=+p.coins;if(p.diamonds!=null)S.me.diamonds=+p.diamonds;if(p.xp!=null)S.me.xp=+p.xp;S.me.termsAt=S.me.termsAt||now();S.me.termsVer=S.me.termsVer||'2026-12';save();syncAcct();$('#onb')?.remove();rerender.force=1;rerender();rerender.force=0;toast('أهلاً @'+p.username)}
  else if(!p&&!S.me.user){onboarding()}
  else if(p&&p.username!==S.me.user){S.me.user=p.username;save();syncAcct()}
@@ -2116,11 +2121,12 @@ function sbPush(){if(!SBON||!SBU||!S.me||!S.me.user)return;clearTimeout(SBPT);SB
 
 /* --- تشغيل المزامنة --- */
 async function sbStart(){if(SBST||!SBU)return;SBST=1;const me=SBU.id;
- sbProfiles();SBST=setInterval(sbProfiles,60000);sbLives();setInterval(()=>{if(SBU)sbLives()},12000);
+ sbProfiles();SBST=setInterval(sbProfiles,30000);sbLives();setInterval(()=>{if(SBU)sbLives()},12000);
  try{SB.channel('inbox-'+me).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'receiver=eq.'+me},pl=>sbGotMsg(pl.new)).on('postgres_changes',{event:'INSERT',schema:'public',table:'follows',filter:'followee=eq.'+me},pl=>sbGotFollow(pl.new)).subscribe()}catch(e){}
  try{const since=S.me.sbLastMsg||new Date(Date.now()-7*864e5).toISOString();const {data}=await SB.from('messages').select('*').eq('receiver',me).gt('created_at',since).order('created_at',{ascending:true}).limit(200);for(const m of (data||[]))await sbGotMsg(m)}catch(e){}
  try{const {data}=await SB.from('follows').select('followee').eq('follower',me);(data||[]).forEach(f=>{const r='r_'+f.followee;sbProf(f.followee);if(!S.me.follows.includes(r))S.me.follows.push(r)});save()}catch(e){}}
-async function sbProfiles(){if(!SBU)return;try{const {data}=await SB.from('profiles').select('id,username,name,bio,photo,lvl,followers,following,verified').order('xp',{ascending:false}).limit(300);(data||[]).forEach(p=>{if(p.id!==SBU.id)ensureRU(p)});REAL=[];save()}catch(e){}}
+async function sbMine(){if(!SBU)return;try{const {data:p}=await SB.from('profiles').select('is_admin,verified').eq('id',SBU.id).maybeSingle();if(!p)return;const ch=S.me.isAdmin!==!!p.is_admin||S.me.verified!==!!p.verified;S.me.isAdmin=!!p.is_admin;S.me.verified=!!p.verified;if(ch){save();if(!S.me.isAdmin&&!L)while(OV.length)popOv();rerender.force=1;if(!OV.length)rerender();rerender.force=0;refreshTop();toast(S.me.isAdmin?'🛡️ صار عندك صلاحية لوحة الإدارة':S.me.verified?'✔️ تم توثيق حسابك':'تم تحديث صلاحياتك')}}catch(e){}}
+async function sbProfiles(){if(!SBU)return;sbMine();try{const {data}=await SB.from('profiles').select('id,username,name,bio,photo,lvl,followers,following,verified').order('xp',{ascending:false}).limit(300);(data||[]).forEach(p=>{if(p.id!==SBU.id)ensureRU(p)});REAL=[];save()}catch(e){}}
 async function sbLives(){if(!SBU)return;try{const cut=new Date(Date.now()-75000).toISOString();const {data,error}=await SB.from('lives').select('id,host,title,cat,layout,seat_n,started_at').is('ended_at',null).gt('alive_at',cut).order('started_at',{ascending:false}).limit(50);if(error||!data)return;
  const keep=new Set();for(const l of data){if(l.host===SBU.id)continue;const id='R'+l.id;keep.add(id);let x=S.lives.find(v=>v.id===id);const isNew=!x;if(!x){x={id,real:true,viewers:1};S.lives.unshift(x)}Object.assign(x,{uid:'r_'+l.host,title:l.title||'بث مباشر',cat:l.cat||'دردشة',layout:l.layout==='solo'?'solo':'seats',seatN:l.seat_n||8,sbl:l.id});
   if(!S.users.some(u=>u.id==='r_'+l.host))await sbProf(l.host);if(isNew&&U(x.uid)){notify('live',`🔴 ${U(x.uid).name} بدأ بث مباشر`,x.uid);toast(`🔴 ${U(x.uid).name} بدأ بث مباشر`)}}
@@ -2175,7 +2181,7 @@ logout=(f=>function(){if(SBON){try{SB.removeAllChannels();SB.auth.signOut()}catc
 switchTo=(f=>function(id){if(SBON){closeSheet();logout();return}return f.apply(this,arguments)})(switchTo);
 addAccount=(f=>function(){if(SBON){closeSheet();logout();return}return f.apply(this,arguments)})(addAccount);
 deleteAccount=(f=>async function(){if(SBON&&SBU){try{await SB.rpc('delete_me')}catch(e){}try{SB.removeAllChannels();await SB.auth.signOut()}catch(e){}SBU=null;clearInterval(SBST);SBST=0}return f.apply(this,arguments)})(deleteAccount);
-(async()=>{if(!sbCfg())return;const ok=await sbInit();if(ok){S.lives=S.lives.filter(v=>!v.real);setTimeout(sbGate,1700)}else{toast('تعذر الاتصال بالسيرفر — التطبيق شغال بدون أونلاين');if(!S.me.user)onboarding()}})();
+(async()=>{if(!sbCfg())return;sbWait('جاري الاتصال…');const ok=await sbInit();if(ok){S.lives=S.lives.filter(v=>!v.real);sbGate()}else sbWait('تعذر الاتصال بالسيرفر — تأكد من الإنترنت',1)})();
 
 load();mergeGifts();rollDay();normStreaks();purgeCountry();applyTheme();gvLoad();setTimeout(()=>{try{const v=document.createElement('video');v.preload='auto';v.playsInline=true;v.src=GVID0.lion;v.load();VCACHE[GVID0.lion]=v}catch(e){}},3000);
 if(!S.me.notifOff)S.me.notifOff={};

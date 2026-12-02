@@ -851,6 +851,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 .live.lkhv .solocam{visibility:hidden}
 .lkaudio,.lkcam{position:absolute;left:50%;transform:translateX(-50%);z-index:46;border:0;border-radius:20px;font:700 13px Cairo;padding:8px 16px;cursor:pointer}
 .lkaudio{top:42%;background:#fe2c55;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.4)}.lkcam{top:calc(150px + var(--safe-t,0px));background:rgba(0,0,0,.5);color:#fff;font-size:11px;padding:5px 12px}
+.lkctl{position:absolute;left:10px;top:42%;z-index:46;display:flex;flex-direction:column;gap:10px}
+.lkctl button{width:54px;height:54px;border-radius:50%;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:20px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.lkctl button small{font:700 9px Cairo}.lkctl .on{background:rgba(0,0,0,.5)}.lkctl .off{background:#fe2c55}
+.lkst{position:absolute;top:calc(112px + var(--safe-t,0px));left:50%;transform:translateX(-50%);z-index:47;background:rgba(0,0,0,.6);color:#fff;font:700 12px Cairo;padding:6px 14px;border-radius:16px;max-width:86%;text-align:center;transition:opacity .5s}
+.lkst.ok{background:rgba(16,140,80,.85)}.lkst.bad{background:rgba(200,30,60,.9);cursor:pointer}.lkst.hide{opacity:0;pointer-events:none}
 </style>
 <link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WLWL"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head>
 <body>
@@ -2147,7 +2152,7 @@ function sbFollow(id,on){if(!SBON||!SBU||!id.startsWith('r_'))return;const q=on?
 async function sbHostLive(o){if(!SBON||!SBU||!L)return;try{const {data,error}=await SB.from('lives').insert({host:SBU.id,title:String(o.title||'بث مباشر').slice(0,60),cat:o.cat||'دردشة',layout:o.layout||'seats',seat_n:o.seatN||8}).select('id').single();if(error||!data)throw error;if(!L||!L.mine)return;sbJoinLive(data.id)}catch(e){toast('ما قدرنا ننشر بثك أونلاين — تأكد من الاتصال')}}
 function sbSend(t,d){if(L&&L.ch&&SBU)try{L.ch.send({type:'broadcast',event:'ev',payload:{t,u:SBU.id,p:sbMe(),...(d||{})}})}catch(e){}}
 function sbJoinLive(lid){if(!L||!SBU)return;const ov=[...OV].reverse().find(o=>o.el.classList.contains('live'));const ch=SB.channel('live-'+lid,{config:{broadcast:{self:false},presence:{key:SBU.id}}});L.ch=ch;L.sbl=lid;
- ch.on('broadcast',{event:'ev'},m=>sbEv(m&&m.payload));
+ ch.on('broadcast',{event:'ev'},m=>sbEv(m&&m.payload));setTimeout(lkJoin,50);
  ch.on('presence',{event:'sync'},()=>sbPres());
  ch.on('presence',{event:'join'},m=>{(m&&m.newPresences||[]).forEach(p=>{const k=p.id||p.key;if(!L||!k||k===SBU.id)return;const id=unwire(k,p);if(L.present.has(id))return;L.present.add(id);joinBanner(id);joinMsg(id);if(L.mine){notify('join',`${unm(id)} دخل بثك المباشر`,id);sbState()}})});
  ch.on('presence',{event:'leave'},m=>{(m&&m.leftPresences||[]).forEach(p=>{const k=p.id||p.key;if(!L||!k)return;const id='r_'+k;L.present.delete(id);if(L.mine){const i=seatOf(id);if(i>=0){L.seats[i]={u:null,mute:false,lock:L.seats[i].lock};drawStage()}L.reqs=L.reqs.filter(y=>y!==id);updSeatBtn()}});sbPres()});
@@ -2173,11 +2178,12 @@ function sbApply(m){const was=seatOf('me');L.seats=(m.seats||[]).map((x,i)=>{con
 let LKOFF=false,LKQ=Promise.resolve();
 function lkLib(){if(window.LivekitClient)return Promise.resolve();const U1=['https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js','https://unpkg.com/livekit-client@2/dist/livekit-client.umd.js'];
  return U1.reduce((pr,u)=>pr.catch(()=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;const t=setTimeout(()=>{s.remove();rej()},12000);s.onload=()=>{clearTimeout(t);window.LivekitClient?res():rej()};s.onerror=()=>{clearTimeout(t);s.remove();rej()};document.head.appendChild(s)})),Promise.reject())}
-async function lkJoin(){try{if(!L||!L.real||!L.sbl||!SBU||LKOFF||L.lk)return;const lid=L.sbl;L.lk='…';L.vid={};
- await lkLib();const ses=(await SB.auth.getSession()).data.session;if(!ses)throw new Error('session');
+function lkStat(t,cls){if(!L)return;L.lkst=t;const ov=[...OV].reverse().find(o=>o.el.classList.contains('live'));if(!ov)return;let b=ov.el.querySelector('.lkst');if(!b){b=document.createElement('div');b.className='lkst';ov.el.appendChild(b)}b.className='lkst '+(cls||'');b.textContent=t;if(cls==='ok')setTimeout(()=>{if(b.textContent===t)b.classList.add('hide')},2500)}
+async function lkJoin(){let step='lib';try{if(!L||!L.real||!L.sbl||!SBU||LKOFF||L.lk)return;const lid=L.sbl;L.lk='…';L.vid={};lkStat('🎙 جاري تشغيل الصوت والفيديو…');
+ await lkLib();step='session';const ses=(await SB.auth.getSession()).data.session;if(!ses)throw new Error('session');step='token';
  const r=await fetch('/api/lk-token',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+ses.access_token},body:JSON.stringify({room:'live-'+lid,name:S.me.name})});
- if(r.status===501||r.status===404){LKOFF=true;if(L)L.lk=null;liveSys('🔇 الصوت والفيديو مو مفعلين في السيرفر بعد');return}
- if(!r.ok)throw new Error('token '+r.status);const {url,token}=await r.json();if(!L||L.sbl!==lid)return;
+ if(r.status===501||r.status===404){LKOFF=true;if(L)L.lk=null;lkStat('🔇 الصوت والفيديو مو مفعلين في السيرفر','bad');return}
+ if(!r.ok)throw new Error('HTTP '+r.status);step='connect';const {url,token}=await r.json();if(!L||L.sbl!==lid)return;
  const C=window.LivekitClient,E=C.RoomEvent;const room=new C.Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:C.VideoPresets.h540.resolution},audioCaptureDefaults:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  room.on(E.TrackSubscribed,(t,pub,p)=>lkAttach(t,p.identity))
   .on(E.TrackUnsubscribed,(t,pub,p)=>{t.detach().forEach(e=>e.remove());if(t.kind==='video'&&L&&L.vid&&L.vid[p.identity]===t){delete L.vid[p.identity];lkPaint()}})
@@ -2188,7 +2194,7 @@ async function lkJoin(){try{if(!L||!L.real||!L.sbl||!SBU||LKOFF||L.lk)return;con
   .on(E.Disconnected,()=>{if(L&&L.lk===room){L.lk=null}});
  await room.connect(url,token,{autoSubscribe:true});
  if(!L||L.sbl!==lid){room.disconnect();return}
- L.lk=room;lkAudioBtn();lkSync();lkPaint()}catch(e){if(L&&L.lk==='…')L.lk=null;toast('تعذر تشغيل الصوت — جرّب تطلع وترجع للبث')}}
+ L.lk=room;lkStat('🟢 الصوت والفيديو شغالين','ok');lkAudioBtn();lkSync();lkPaint()}catch(e){if(L&&L.lk==='…')L.lk=null;const m={lib:'تحميل مكتبة الصوت',session:'جلسة الدخول',token:'تصريح الصوت',connect:'الاتصال بسيرفر الصوت'}[step];lkStat('⚠️ تعذر تشغيل الصوت ('+m+': '+String(e&&e.message||e).slice(0,60)+') — اضغط هنا للمحاولة','bad');const ov=[...OV].reverse().find(o=>o.el.classList.contains('live'));const b=ov&&ov.el.querySelector('.lkst');if(b)b.onclick=()=>{if(L&&!L.lk)lkJoin()}}}
 function lkLeave(){try{if(L&&L.lk&&L.lk.disconnect){L.lk.disconnect()}}catch(e){}document.querySelectorAll('audio.lka').forEach(a=>a.remove())}
 function lkAttach(t,sbid){if(!L)return;if(t.kind==='audio'){const el=t.attach();el.className='lka';el.style.display='none';document.body.appendChild(el);return}
  if(t.kind==='video'){L.vid=L.vid||{};L.vid[sbid]=t;lkPaint()}}
@@ -2203,12 +2209,17 @@ function lkSpk(){if(!L)return;const st=$('#stage2');if(!st)return;const hb=st.qu
  st.querySelectorAll('.seat').forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/seatTap\((\d+)\)/);const x=m&&L.seats[+m[1]];if(x)b.classList.toggle('spk',!!x.u&&!x.mute&&L.spk.has(x.u))})}
 function lkAudioBtn(){const r=L&&L.lk;const ov=[...OV].reverse().find(o=>o.el.classList.contains('live'));if(!ov)return;let b=ov.el.querySelector('.lkaudio');
  if(r&&r.canPlaybackAudio===false){if(!b){b=document.createElement('button');b.className='lkaudio';b.textContent='🔊 اضغط لتشغيل الصوت';b.onclick=e=>{e.stopPropagation();r.startAudio().then(()=>b.remove()).catch(()=>{})};ov.el.appendChild(b)}}else if(b)b.remove()}
-function lkCamBtn(el){const pub=L&&L.lk&&L.lk.localParticipant&&(L.mine||seatOf('me')>=0)&&L.layout==='solo';let b=el.querySelector('.lkcam');
- if(!pub){if(b)b.remove();return}if(!b){b=document.createElement('button');b.className='lkcam';b.setAttribute('aria-label','الكاميرا');b.onclick=e=>{e.stopPropagation();S.me.camOff=!S.me.camOff;save();lkSync()};el.appendChild(b)}b.textContent=S.me.camOff?'📷 تشغيل الكاميرا':'📷 إيقاف الكاميرا'}
+function lkCamBtn(el){const pub=L&&L.lk&&L.lk.localParticipant&&(L.mine||seatOf('me')>=0);let b=el.querySelector('.lkctl');el.querySelector('.lkcam')?.remove();
+ if(!pub){if(b)b.remove();return}if(!b){b=document.createElement('div');b.className='lkctl';el.appendChild(b)}
+ const lp=L.lk.localParticipant;const micOn=!!lp.isMicrophoneEnabled,camOn=!!lp.isCameraEnabled;
+ b.innerHTML=`<button class="${micOn?'on':'off'}" onclick="event.stopPropagation();lkToggleMic()" aria-label="${micOn?'إغلاق المايك':'فتح المايك'}">${ic(micOn?'mic':'micoff',22)}<small>${micOn?'المايك':'مقفل'}</small></button>${L.layout==='solo'?`<button class="${camOn?'on':'off'}" onclick="event.stopPropagation();lkToggleCam()" aria-label="${camOn?'إيقاف الكاميرا':'تشغيل الكاميرا'}">📷<small>${camOn?'الكاميرا':'مطفية'}</small></button>${camOn?`<button class="on" onclick="event.stopPropagation();lkFlip()" aria-label="قلب الكاميرا">🔄<small>قلب</small></button>`:''}`:''}`}
+function lkToggleMic(){if(!L)return;if(L.mine){L.hostMute=!L.hostMute;liveSys(L.hostMute?'🔇 المضيف أغلق المايك':'🎙 المضيف فتح المايك');drawStage()}else{S.me.selfMute=!S.me.selfMute;save()}lkSync()}
+function lkToggleCam(){S.me.camOff=!S.me.camOff;save();lkSync()}
+async function lkFlip(){const r=L&&L.lk;if(!r||!r.localParticipant)return;L.facing=L.facing==='environment'?'user':'environment';try{const pub=[...r.localParticipant.videoTrackPublications.values()][0];if(pub&&pub.track&&pub.track.restartTrack){await pub.track.restartTrack({facingMode:L.facing})}else{await r.localParticipant.setCameraEnabled(false);await r.localParticipant.setCameraEnabled(true,{facingMode:L.facing})}const v=document.querySelector('video.lkv.mine');if(v)v.classList.toggle('mine',L.facing==='user')}catch(e){lkErr(e)}}
 function lkSync(){LKQ=LKQ.then(async()=>{const r=L&&L.lk;if(!r||!r.localParticipant||r.state!=='connected')return;const lp=r.localParticipant;const si=seatOf('me');const on=L.mine||si>=0;
- const mute=L.mine?!!L.hostMute:(si>=0&&!!L.seats[si].mute);const wantMic=on&&!mute;const wantCam=on&&L.layout==='solo'&&!S.me.camOff;
+ const mute=L.mine?!!L.hostMute:(si>=0&&(!!L.seats[si].mute||!!S.me.selfMute));const wantMic=on&&!mute;const wantCam=on&&L.layout==='solo'&&!S.me.camOff;
  try{if(!!lp.isMicrophoneEnabled!==wantMic)await lp.setMicrophoneEnabled(wantMic)}catch(e){lkErr(e)}
- try{if(!!lp.isCameraEnabled!==wantCam)await lp.setCameraEnabled(wantCam,{facingMode:'user'})}catch(e){lkErr(e)}
+ try{if(!!lp.isCameraEnabled!==wantCam)await lp.setCameraEnabled(wantCam,{facingMode:L.facing||'user'})}catch(e){lkErr(e)}
  const ov=[...OV].reverse().find(o=>o.el.classList.contains('live'));if(ov)lkCamBtn(ov.el)}).catch(()=>{})}
 let LKET=0;function lkErr(e){if(Date.now()-LKET<5000)return;LKET=Date.now();const n=e&&e.name||'';toast(/NotAllowed|Permission/i.test(n+e)?'اسمح للمتصفح يستخدم المايك والكاميرا عشان يسمعونك':/NotFound/i.test(n)?'ما لقينا مايك أو كاميرا في جهازك':'تعذر تشغيل المايك أو الكاميرا')}
 

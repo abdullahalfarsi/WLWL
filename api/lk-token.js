@@ -4,7 +4,9 @@ const b64u = (b) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
+  const LIVEKIT_URL = process.env.LIVEKIT_URL || 'wss://wlwl-8jq8pxv0.livekit.cloud';
+  const LIVEKIT_API_KEY = process.env.LIVEKIT_API_KEY || 'API7XVWi4aCugcH';
+  const LIVEKIT_API_SECRET = process.env.LIVEKIT_API_SECRET; // يتحط في Vercel ← Environment Variables
   const SB_URL = process.env.SUPABASE_URL || 'https://wymffqvmveoxgiyzwexf.supabase.co';
   const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_bAE-qIildQZREA-LTaVnhw_K3QCvGP_';
   if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) return res.status(501).json({ error: 'not_configured' });

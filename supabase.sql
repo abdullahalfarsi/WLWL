@@ -143,3 +143,57 @@ grant select, insert, update on public.profiles to authenticated;
 grant select, insert, delete on public.follows to authenticated;
 grant select, insert, update on public.lives to authenticated;
 grant select, insert on public.messages to authenticated;
+
+-- 8) منح عملات/جواهر/مستوى من لوحة الإدارة
+alter table public.profiles add column if not exists grant_coins bigint not null default 0;
+alter table public.profiles add column if not exists grant_diamonds bigint not null default 0;
+alter table public.profiles add column if not exists grant_level int not null default 0;
+
+create or replace function public.protect_profile() returns trigger language plpgsql as $$
+begin
+  if current_user in ('authenticated','anon') then
+    if tg_op = 'INSERT' then
+      new.verified := false; new.is_admin := false; new.followers := 0; new.following := 0;
+      new.grant_coins := 0; new.grant_diamonds := 0; new.grant_level := 0;
+    else
+      new.verified := old.verified; new.is_admin := old.is_admin; new.followers := old.followers; new.following := old.following;
+      new.grant_coins := old.grant_coins; new.grant_diamonds := old.grant_diamonds; new.grant_level := old.grant_level;
+    end if;
+  end if;
+  return new;
+end $$;
+
+create or replace function public.admin_grant(p_target uuid, p_coins bigint, p_diamonds bigint, p_level int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and is_admin) then
+    raise exception 'not admin';
+  end if;
+  update profiles set
+    grant_coins = grant_coins + greatest(coalesce(p_coins,0),0),
+    grant_diamonds = grant_diamonds + greatest(coalesce(p_diamonds,0),0),
+    grant_level = case when p_level between 1 and 50 then p_level else grant_level end
+  where id = p_target;
+end $$;
+revoke all on function public.admin_grant(uuid,bigint,bigint,int) from public, anon;
+grant execute on function public.admin_grant(uuid,bigint,bigint,int) to authenticated;
+
+create or replace function public.claim_grants() returns json
+language plpgsql security definer set search_path = public as $$
+declare c bigint; d bigint; l int;
+begin
+  select grant_coins, grant_diamonds, grant_level into c, d, l from profiles where id = auth.uid() for update;
+  update profiles set grant_coins = 0, grant_diamonds = 0, grant_level = 0 where id = auth.uid();
+  return json_build_object('coins', coalesce(c,0), 'diamonds', coalesce(d,0), 'level', coalesce(l,0));
+end $$;
+revoke all on function public.claim_grants() from public, anon;
+grant execute on function public.claim_grants() to authenticated;
+
+create or replace function public.admin_verify(p_target uuid, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and is_admin) then raise exception 'not admin'; end if;
+  update profiles set verified = coalesce(p_on,false) where id = p_target;
+end $$;
+revoke all on function public.admin_verify(uuid,boolean) from public, anon;
+grant execute on function public.admin_verify(uuid,boolean) to authenticated;

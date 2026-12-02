@@ -5,7 +5,7 @@ const b64u = (b) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const LIVEKIT_URL = String(process.env.LIVEKIT_URL || 'wss://wlwl-8jq8pxv0.livekit.cloud').trim();
-  const LIVEKIT_API_KEY = String(process.env.LIVEKIT_API_KEY || 'API7XVWi4aCugcH').trim();
+  const LIVEKIT_API_KEY = String(process.env.LIVEKIT_API_KEY || 'APIHX6dNf55jSNX').trim();
   const LIVEKIT_API_SECRET = String(process.env.LIVEKIT_API_SECRET || '').trim(); // يتحط في Vercel ← Environment Variables
   const SB_URL = process.env.SUPABASE_URL || 'https://wymffqvmveoxgiyzwexf.supabase.co';
   const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_bAE-qIildQZREA-LTaVnhw_K3QCvGP_';

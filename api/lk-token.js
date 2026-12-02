@@ -1,0 +1,39 @@
+// يصدر تصريح دخول لغرفة الصوت/الفيديو في LiveKit لمستخدم مسجّل في Supabase
+const crypto = require('crypto');
+const b64u = (b) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
+  const SB_URL = process.env.SUPABASE_URL || 'https://wymffqvmveoxgiyzwexf.supabase.co';
+  const SB_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_bAE-qIildQZREA-LTaVnhw_K3QCvGP_';
+  if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) return res.status(501).json({ error: 'not_configured' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+
+  const auth = String(req.headers.authorization || '');
+  if (!auth.startsWith('Bearer ')) return res.status(401).json({ error: 'auth' });
+  let user;
+  try {
+    const r = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: SB_KEY, Authorization: auth } });
+    if (!r.ok) return res.status(401).json({ error: 'auth' });
+    user = await r.json();
+  } catch (e) { return res.status(502).json({ error: 'supabase' }); }
+  if (!user || !user.id) return res.status(401).json({ error: 'auth' });
+
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+  const room = String((body && body.room) || '');
+  if (!/^live-[0-9a-f-]{36}$/.test(room)) return res.status(400).json({ error: 'room' });
+
+  const now = Math.floor(Date.now() / 1000);
+  const payload = {
+    iss: LIVEKIT_API_KEY, sub: user.id, nbf: now - 10, exp: now + 6 * 3600,
+    name: String((body && body.name) || '').slice(0, 40),
+    video: { room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true }
+  };
+  const h = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const p = b64u(JSON.stringify(payload));
+  const sig = crypto.createHmac('sha256', LIVEKIT_API_SECRET).update(h + '.' + p).digest('base64')
+    .replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  return res.status(200).json({ url: LIVEKIT_URL, token: h + '.' + p + '.' + sig });
+};

@@ -913,8 +913,8 @@ const TIERS=[
  {a:10,b:19,n:'شارة الجوهرة الزرقاء',k:'diamond',c1:'#a9c6ff',c2:'#3f63e0',bg:'#3d53c4',fx:'يظهر في الدردشة فقط — الدخول المميز من Lv.25',s:''},
  {a:20,b:29,n:'شارة الألماسة الوردية',k:'purple',c1:'#f6c6ff',c2:'#b257e6',bg:'#6a3fd0',fx:'دخول مميز من Lv.25',s:''},
  {a:30,b:39,n:'شارة الألماسة البنفسجية',k:'legend',c1:'#dcc2ff',c2:'#8a46ea',bg:'#7430d2',fx:'تأثير دخول نادر',s:''},
- {a:40,b:49,n:'شارة الكريستال الملكي',k:'emperor',c1:'#ffc4ef',c2:'#d23aa8',bg:'#8a24c2',fx:'دخول الأسد الملكي من Lv.45',s:''},
- {a:50,b:50,n:'شارة القمة',k:'apex',c1:'#ff9df0',c2:'#c21fb0',bg:'#5a0fb8',fx:'دخول الأسد الملكي',s:''}];
+ {a:40,b:49,n:'شارة الكريستال الملكي',k:'emperor',c1:'#ffc4ef',c2:'#d23aa8',bg:'#8a24c2',fx:'تأثير دخول ملكي',s:''},
+ {a:50,b:50,n:'شارة القمة',k:'apex',c1:'#ff9df0',c2:'#c21fb0',bg:'#5a0fb8',fx:'تأثير دخول أسطوري',s:''}];
 const tier=l=>TIERS.find(t=>l>=t.a&&l<=t.b)||TIERS[0];
 const tierK=k=>TIERS.find(t=>t.k===k);
 $('#gdefs').innerHTML='<linearGradient id="bshine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>'+TIERS.map(t=>`<linearGradient id="g-${t.k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.c1}"/><stop offset="1" stop-color="${t.c2}"/></linearGradient>`).join('');
@@ -1570,7 +1570,7 @@ function openJoiner(id){liveUser(id)}
 function bigEntry(u,l){if(RM||S.me.reduceFx)return;const ov=OV[OV.length-1]?.el;if(!ov||!L||FXBUSY||ov.querySelector('.gstage,.gvid'))return;const st=document.createElement('div');st.className='gstage';ov.appendChild(st);const d=5300;setTimeout(()=>st.remove(),d+200);
  const title=t=>{const e=document.createElement('div');e.className='gtitle';e.textContent=t;st.appendChild(e);e.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none',offset:.15},{opacity:1,offset:.85},{opacity:0}],{duration:d,fill:'forwards'})};
  if(GVID.lion){playVid(st,GVID.lion,!GVOWN.lion);title(`👑 دخول ${u.name} — Lv ${l}`);return}sceneLion(st,d,u,()=>title(`👑 دخول ${u.name} — Lv ${l}`))}
-function joinBanner(id,zone){const z=zone||$('#joinz');if(!z)return;const u=U(id);const k=effFor(id);if(k==='off')return;const l=id==='me'?showLvl():u.lvl;if(!zone&&l<ENTRY_LV)return;if(!zone&&l>=45)bigEntry(u,l);
+function joinBanner(id,zone){const z=zone||$('#joinz');if(!z)return;const u=U(id);const k=effFor(id);if(k==='off')return;const l=id==='me'?showLvl():u.lvl;if(!zone&&l<ENTRY_LV)return;
  const d=document.createElement('div');d.className='jb '+(k==='reduce'?'reduce':'fx-'+k);
  const big=TIERS.findIndex(t=>t.k===k)>=2;d.innerHTML=`${big?avF(u,k==='emperor'||k==='apex'?30:26):''}${lvpill(l)}<b class="jn">${l>=40&&k!=='reduce'?ic('crown',14,'currentColor'):''}${esc(id==='me'?S.me.name:u.name)}</b><span class="ja">انضم</span>`;
  if(!zone){d.setAttribute('role','button');d.title='عرض الملف الشخصي';d.onclick=e=>{e.stopPropagation();openJoiner(id)}}

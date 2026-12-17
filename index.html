@@ -2816,5 +2816,6 @@ save();rerender.force=1;rerender();rerender.force=0;
  DB.collection('profiles').orderBy('xp','desc').limit(100).onSnapshot(sn=>{REAL=sn.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.id!==MYID&&typeof p.user==='string'&&!unameErr(p.user))},()=>{});
  if(S.me.user){const r=await claimName(S.me.user);if(!r.ok){toast('اسم المستخدم @'+S.me.user+' أصبح لشخص آخر — اختر اسماً جديداً');S.me.user='';save();onboarding()}else pushProfile()}}catch(e){DB=null}})();
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
